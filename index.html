@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>핸드아웃 에디터</title>
+<link rel="stylesheet" href="./styles.css" />
+<script type="importmap">
+{
+  "imports": {
+    "@tiptap/core": "https://esm.sh/@tiptap/core@2.11.5",
+    "@tiptap/pm/state": "https://esm.sh/@tiptap/pm@2.11.5/state",
+    "@tiptap/pm/view": "https://esm.sh/@tiptap/pm@2.11.5/view",
+    "@tiptap/pm/model": "https://esm.sh/@tiptap/pm@2.11.5/model",
+    "@tiptap/starter-kit": "https://esm.sh/@tiptap/starter-kit@2.11.5",
+    "@tiptap/extension-underline": "https://esm.sh/@tiptap/extension-underline@2.11.5",
+    "@tiptap/extension-text-style": "https://esm.sh/@tiptap/extension-text-style@2.11.5",
+    "@tiptap/extension-color": "https://esm.sh/@tiptap/extension-color@2.11.5",
+    "@tiptap/extension-text-align": "https://esm.sh/@tiptap/extension-text-align@2.11.5",
+    "@tiptap/extension-link": "https://esm.sh/@tiptap/extension-link@2.11.5",
+    "@tiptap/extension-image": "https://esm.sh/@tiptap/extension-image@2.11.5",
+    "@tiptap/extension-highlight": "https://esm.sh/@tiptap/extension-highlight@2.11.5",
+    "@tiptap/extension-table": "https://esm.sh/@tiptap/extension-table@2.11.5",
+    "@tiptap/extension-table-row": "https://esm.sh/@tiptap/extension-table-row@2.11.5",
+    "@tiptap/extension-table-cell": "https://esm.sh/@tiptap/extension-table-cell@2.11.5",
+    "@tiptap/extension-table-header": "https://esm.sh/@tiptap/extension-table-header@2.11.5"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="side-tabs">
+      <button id="tab-handouts" class="side-tab active" data-tab="handouts">핸드아웃</button>
+      <button id="tab-templates" class="side-tab" data-tab="templates">템플릿 폴더</button>
+    </div>
+
+    <!-- 핸드아웃 탭 -->
+    <div id="pane-handouts">
+      <div class="side-head">
+        <button id="new-btn" type="button">+ 새 핸드아웃</button>
+        <div class="view-toggle" role="tablist" aria-label="보기 전환">
+          <button type="button" data-view="card" class="active">카드</button>
+          <button type="button" data-view="list">리스트</button>
+        </div>
+      </div>
+      <div class="search-bar">
+        <input id="search-input" type="search" placeholder="제목/본문/태그 검색" autocomplete="off" />
+        <div id="active-tags" class="active-tags"></div>
+        <div id="tag-suggest" class="tag-suggest" hidden></div>
+      </div>
+      <div class="select-bar">
+        <button id="hd-select-toggle" type="button" class="select-toggle">☑ 선택</button>
+        <div id="hd-select-actions" class="select-actions" hidden>
+          <button id="hd-select-all" type="button">전체</button>
+          <span id="hd-select-count" class="select-count">0개</span>
+          <button id="hd-select-delete" type="button" class="danger">삭제</button>
+          <button id="hd-select-cancel" type="button">취소</button>
+        </div>
+      </div>
+      <div id="gallery" class="gallery view-card" role="list"></div>
+    </div>
+
+    <!-- 템플릿 폴더 탭 -->
+    <div id="pane-templates" hidden>
+      <div class="side-head">
+        <span class="side-head-label">저장된 템플릿</span>
+      </div>
+      <div class="select-bar">
+        <button id="tl-select-toggle" type="button" class="select-toggle">☑ 선택</button>
+        <div id="tl-select-actions" class="select-actions" hidden>
+          <button id="tl-select-all" type="button">전체</button>
+          <span id="tl-select-count" class="select-count">0개</span>
+          <button id="tl-select-delete" type="button" class="danger">삭제</button>
+          <button id="tl-select-cancel" type="button">취소</button>
+        </div>
+      </div>
+      <div id="template-list" class="template-list"></div>
+    </div>
+
+    <div class="side-foot">
+      <button id="export-btn" type="button" title="전체 JSON 백업으로 내보내기">⬇ 백업</button>
+      <button id="import-btn" type="button" title="JSON 백업 가져오기">⬆ 복원</button>
+      <input id="import-file" type="file" accept="application/json" hidden />
+    </div>
+  </aside>
+
+  <main id="main">
+    <header class="title-bar">
+      <input id="title-input" type="text" placeholder="제목 없음" />
+      <div class="header-actions">
+        <span id="save-status" class="save-status">저장됨</span>
+        <button id="template-save-btn" type="button" title="슬롯 지정 후 템플릿으로 저장" hidden>📐 템플릿 저장</button>
+        <button id="copy-btn" type="button" class="primary">📋 복사</button>
+        <button id="delete-btn" type="button" class="danger" title="이 핸드아웃 삭제">🗑</button>
+      </div>
+    </header>
+
+    <div id="toolbar" class="toolbar" role="toolbar" aria-label="서식">
+      <button type="button" data-cmd="bold" title="볼드 (Ctrl+B)"><b>B</b></button>
+      <button type="button" data-cmd="italic" title="이탤릭 (Ctrl+I)"><i>I</i></button>
+      <button type="button" data-cmd="underline" title="밑줄 (Ctrl+U)"><u>U</u></button>
+      <button type="button" data-cmd="strike" title="취소선"><s>S</s></button>
+      <span class="sep"></span>
+      <label class="color-pick" title="글자 색상">
+        🎨
+        <input type="color" data-cmd="color" />
+      </label>
+      <button type="button" data-cmd="unsetColor" title="색상 제거">⨯색</button>
+      <label class="color-pick" title="형광펜">
+        🖍
+        <input type="color" data-cmd="highlight" value="#fff59d" />
+      </label>
+      <button type="button" data-cmd="unsetHighlight" title="형광펜 제거">⨯펜</button>
+      <span class="sep"></span>
+      <select data-cmd="heading" title="제목 레벨">
+        <option value="0">본문</option>
+        <option value="1">H1</option>
+        <option value="2">H2</option>
+        <option value="3">H3</option>
+        <option value="4">H4</option>
+      </select>
+      <button type="button" data-cmd="align-left" title="왼쪽 정렬">⇤</button>
+      <button type="button" data-cmd="align-center" title="가운데 정렬">↔</button>
+      <button type="button" data-cmd="align-right" title="오른쪽 정렬">⇥</button>
+      <span class="sep"></span>
+      <button type="button" data-cmd="hr" title="구분선">―</button>
+      <span class="sep"></span>
+      <button type="button" data-cmd="undo" title="실행 취소 (Ctrl+Z)">↶</button>
+      <button type="button" data-cmd="redo" title="다시 실행 (Ctrl+Y)">↷</button>
+    </div>
+
+    <div id="work-area" class="work-area">
+      <div id="left-col" class="left-col">
+        <!-- 슬롯 모드에서만 보임: 제목 / 부연설명 슬롯 필드 -->
+        <div id="slot-fields-panel" class="slot-fields-panel" hidden>
+          <div class="slot-field-row">
+            <label class="slot-field-label">제목</label>
+            <input id="slot-title-input" type="text" placeholder="핸드아웃 제목" />
+          </div>
+          <div class="slot-field-row" id="slot-desc-row">
+            <label class="slot-field-label slot-desc-label">
+              <input type="checkbox" id="slot-desc-toggle" checked />
+              부연설명
+            </label>
+            <input id="slot-desc-input" type="text" placeholder="부연설명 (비우거나 체크 해제 시 숨김)" />
+          </div>
+          <div class="slot-body-divider">본문</div>
+        </div>
+
+        <div id="editor-wrap" class="editor-wrap">
+          <div id="editor" class="editor"></div>
+        </div>
+      </div>
+
+      <div id="slot-preview" class="slot-preview" hidden>
+        <div class="slot-preview-label">미리보기 · 실제 출력 모습</div>
+        <div id="slot-preview-body" class="slot-preview-body"></div>
+      </div>
+    </div>
+
+    <footer class="tag-bar">
+      <span class="tag-bar-label">태그</span>
+      <div id="doc-tags" class="doc-tags"></div>
+      <input id="tag-input" type="text" placeholder="태그 추가 후 Enter" autocomplete="off" />
+      <div id="doc-tag-suggest" class="tag-suggest inline" hidden></div>
+    </footer>
+  </main>
+</div>
+
+<dialog id="paste-dialog">
+  <form method="dialog">
+    <h3>외부 HTML 가져오기</h3>
+    <p class="muted">구글 문서/웹사이트에서 복사한 디자인 템플릿을 붙여넣으세요. <code>&lt;style&gt;</code>과 <code>class</code>는 자동으로 인라인 <code>style</code>로 변환됩니다.</p>
+    <textarea name="html" rows="10" placeholder="여기에 붙여넣기 (Ctrl+V)"></textarea>
+    <p id="paste-warnings" class="warnings" hidden></p>
+    <menu>
+      <button value="cancel" formnovalidate>취소</button>
+      <button value="ok" class="primary">새 핸드아웃으로 추가</button>
+    </menu>
+  </form>
+</dialog>
+
+<!-- 슬롯 지정 다이얼로그 -->
+<dialog id="slot-picker-dialog" class="slot-picker-dialog">
+  <div class="sp-header">
+    <span id="slot-picker-hint" class="sp-hint"></span>
+    <div class="sp-header-btns">
+      <button id="slot-picker-skip-btn" type="button" hidden>건너뛰기</button>
+      <button id="slot-picker-cancel-btn" type="button">취소</button>
+    </div>
+  </div>
+  <div class="sp-legend">
+    <span class="sp-leg sp-title">제목</span>
+    <span class="sp-leg sp-desc">부연설명</span>
+    <span class="sp-leg sp-body">본문</span>
+  </div>
+  <div id="slot-picker-preview" class="sp-preview"></div>
+  <div id="slot-picker-name-row" class="sp-name-row" hidden>
+    <label>템플릿 이름
+      <input id="slot-picker-name" type="text" placeholder="템플릿 이름" />
+    </label>
+    <label>폴더 <span class="muted">(선택)</span>
+      <input id="slot-picker-folder" type="text" placeholder="폴더 이름" list="folder-datalist" />
+    </label>
+    <menu>
+      <button id="slot-picker-back-btn" type="button">← 다시</button>
+      <button id="slot-picker-save-btn" type="button" class="primary">저장</button>
+    </menu>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
